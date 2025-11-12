@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Profile - Fetch & Populate from Google Sheet</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap");
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Comic Neue", cursive, Arial, sans-serif;
+        background: #fff;
+        margin: 0;
+        padding: 0;
+      }
+
+      .page {
+        width: 210mm;
+        min-height: 292mm;
+        margin: 10px auto;
+        border-radius: 15px;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        box-shadow: 0 0 8px #ccc;
+        background: white;
+        page-break-after: auto;
+      }
+
+      .page:last-child {
+        page-break-after: avoid;
+      }
+
+      h1 {
+        text-align: center;
+        font-weight: 800;
+        font-size: 3.5rem;
+        margin-bottom: 20px;
+      }
+
+      .container {
+        display: flex;
+        gap: 20px;
+      }
+
+      .photo-box {
+        width: 220px;
+        height: 220px;
+        border: 1.5px solid black;
+        border-radius: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        user-select: none;
+        overflow: hidden;
+        background: #f0f0f0;
+      }
+
+      .photo-box img {
+        width: 220px;
+        height: 220px;
+        border-radius: 20px;
+        object-fit: cover;
+      }
+
+      .form-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 10px;
+      }
+
+      label {
+        display: inline-block;
+        width: 140px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        white-space: nowrap;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      input[type="date"],
+      input[type="tel"],
+      select,
+      textarea {
+        flex: 1;
+        padding: 8px 15px;
+        border: 1.5px solid black;
+        border-radius: 25px;
+        font-family: "Comic Neue", cursive, Arial, sans-serif;
+        font-size: 0.9rem;
+        outline: none;
+        resize: none;
+      }
+
+      #health-info {
+        min-height: 300px;
+      }
+
+      #academic-performance,
+      #other-details {
+        min-height: 250px;
+        max-height: 400px;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 2px solid #005fcc;
+        outline-offset: 2px;
+      }
+
+      .page1-top {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .page1-top-right {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+      }
+
+      .short-input {
+        flex: 0 0 100px;
+      }
+
+      .medium-input {
+        flex: 0 0 190px;
+      }
+
+      .double-group {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 15px;
+      }
+
+      .double-group .form-group {
+        flex: 1;
+        margin-bottom: 0;
+      }
+
+      .full-width {
+        width: 100%;
+      }
+
+      .page2 .form-group {
+        max-width: 800px;
+      }
+
+      .page > .content-wrapper {
+        border: 1.5px solid black;
+        border-radius: 25px;
+        padding: 15px 20px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+
+      #navigation {
+        text-align: center;
+        margin: 15px 0;
+        user-select: none;
+      }
+
+      #navigation button {
+        padding: 8px 20px;
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0 10px;
+        border-radius: 10px;
+        border: 2px solid #005fcc;
+        background: white;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+
+      #navigation button:disabled {
+        border-color: gray;
+        color: gray;
+        cursor: default;
+        background: #eee;
+      }
+
+      #pageStatus {
+        font-weight: 700;
+        font-size: 1.1rem;
+        vertical-align: middle;
+      }
+
+      .student-pages {
+        page-break-after: always;
+      }
+
+      @media print {
+        body {
+          margin: 0;
+        }
+
+        .page {
+          margin: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="navigation">
+      <button id="prevBtn" disabled>Previous</button>
+      <span id="pageStatus">0 / 0</span>
+      <button id="nextBtn" disabled>Next</button>
+      <button id="downloadCurrentPdf" style="margin-left: 30px">
+        Download Current PDF
+      </button>
+      <button id="downloadPdf">Download All PDFs</button>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div class="page page1" id="visiblePage">
+      <div class="content-wrapper">
+        <h1>Student Profile</h1>
+        <div class="page1-top">
+          <div class="photo-box" id="photoBox">Photo</div>
+          <div class="page1-top-right">
+            <div class="form-group medium-input">
+              <label for="fullname">Full Name:</label>
+              <input type="text" id="fullname" name="fullname" />
+            </div>
+            <div class="form-group short-input">
+              <label for="class">Class:</label>
+              <input type="text" id="class" name="class" />
+            </div>
+            <div class="form-group short-input">
+              <label for="age">Age:</label>
+              <input type="number" id="age" name="age" />
+            </div>
+            <div class="form-group medium-input" style="flex: 1 1 100%">
+              <label for="dob">Date of Birth:</label>
+              <input type="date" id="dob" name="dob" />
+            </div>
+          </div>
+        </div>
+
+        <div class="double-group">
+          <div class="form-group">
+            <label for="father">Father's Name:</label>
+            <input type="text" id="father" name="father" />
+          </div>
+          <div class="form-group">
+            <label for="mother">Mother's Name:</label>
+            <input type="text" id="mother" name="mother" />
+          </div>
+        </div>
+
+        <div class="double-group">
+          <div class="form-group">
+            <label for="gfather">Grand Father's Name:</label>
+            <input type="text" id="gfather" name="gfather" />
+          </div>
+          <div class="form-group">
+            <label for="gmother">Grand Mother's Name:</label>
+            <input type="text" id="gmother" name="gmother" />
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="address">Address:</label>
+          <input type="text" id="address" name="address" />
+        </div>
+
+        <div class="double-group">
+          <div class="form-group">
+            <label for="emergency-person"
+              >Emergency Contact <br />
+              Person:</label
+            >
+            <input type="text" id="emergency-person" name="emergency-person" />
+          </div>
+          <div class="form-group">
+            <label for="emergency-phone"
+              >Emergency Telephone<br />
+              Number:</label
+            >
+            <input type="tel" id="emergency-phone" name="emergency-phone" />
+          </div>
+        </div>
+
+        <div class="double-group">
+          <div class="form-group">
+            <label for="local-parents">Local Parents:</label>
+            <input type="text" id="local-parents" name="local-parents" />
+          </div>
+          <div class="form-group">
+            <label for="local-contact">Contact Number:</label>
+            <input type="tel" id="local-contact" name="local-contact" />
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="local-relation">Relation:</label>
+          <input type="text" id="local-relation" name="local-relation" />
+        </div>
+
+        <div class="form-group full-width" style="margin-top: 10px">
+          <label for="health-info">Health Information:-</label>
+          <textarea
+            id="health-info"
+            name="health-info"
+            placeholder="Enter health information here..."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page page2">
+      <div class="content-wrapper">
+        <div class="form-group">
+          <label for="gender">Gender:</label>
+          <select id="gender" name="gender">
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+            <option>Prefer not to say</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="religion">Religion:</label>
+          <input type="text" id="religion" name="religion" />
+        </div>
+
+        <div class="form-group">
+          <label for="blood-group">Blood Group:</label>
+          <input type="text" id="blood-group" name="blood-group" />
+        </div>
+
+        <div class="form-group">
+          <label for="father-occupation">Father Occupation:</label>
+          <input type="text" id="father-occupation" name="father-occupation" />
+        </div>
+
+        <div class="form-group">
+          <label for="mother-occupation">Mother Occupation:</label>
+          <input type="text" id="mother-occupation" name="mother-occupation" />
+        </div>
+
+        <div class="form-group" style="margin-top: 15px">
+          <label for="excellent-aspects">Excellent Aspects:</label>
+          <textarea
+            id="excellent-aspects"
+            name="excellent-aspects"
+            placeholder="Enter excellent aspects here..."
+          ></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top: 5px">
+          <label for="improvement-aspects">Improvement Aspects:</label>
+          <textarea
+            id="improvement-aspects"
+            name="improvement-aspects"
+            placeholder="Enter improvement aspects here..."
+          ></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top: 5px">
+          <label for="measures-improvement"
+            >Measure undertaken<br />
+            for improvement:</label
+          >
+          <textarea
+            id="measures-improvement"
+            name="measures-improvement"
+            placeholder="Enter measures taken here..."
+          ></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top: 15px">
+          <label for="academic-performance">Academic Performance:</label>
+          <textarea
+            id="academic-performance"
+            name="academic-performance"
+            placeholder="Enter academic performance here..."
+          ></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top: 5px">
+          <label for="other-details">Other Details:</label>
+          <textarea
+            id="other-details"
+            name="other-details"
+            placeholder="Enter other details here..."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="pdf-builder"
+      style="position: absolute; left: -9999px; visibility: hidden"
+    ></div>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+      const csvUrl =
+        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7S6o35QS8k2nLLVN845L721TX2HtSo68vh8QSq2O4Ovjei-DyeIgDjWcDpjU9qiVxm_R_Lz56NgrH/pub?output=csv";
+
+      const fieldMapping = {
+        "Full Name": "fullname",
+        "Upload Image of your Children": "photo-url",
+        Class: "class",
+        Age: "age",
+        "Date of Birth": "dob",
+        "Father's Name": "father",
+        "Mother's Name": "mother",
+        "Grand Father's Name": "gfather",
+        "Grand Mother's Name": "gmother",
+        Address: "address",
+        "Emergency Contact Person": "emergency-person",
+        "Emergency Contact Telephone Number": "emergency-phone",
+        "Local Parents": "local-parents",
+        "Local Contact Number": "local-contact",
+        "Local Relation": "local-relation",
+        "Health Information": "health-info",
+        Gender: "gender",
+        Religion: "religion",
+        "Blood Group": "blood-group",
+        "Father Occupation": "father-occupation",
+        "Mother's Occupation": "mother-occupation",
+        "Excellent Aspects": "excellent-aspects",
+        "Improvement Aspects": "improvement-aspects",
+        "Measure undertaken for improvement": "measures-improvement",
+        "Academic Performance": "academic-performance",
+        "Other's Details": "other-details",
+      };
+
+      let studentsData = [];
+      let currentIndex = 0;
+
+      function parseDateToISO(dateStr) {
+        if (!dateStr) return "";
+        const parts = dateStr.trim().split(/[\/\-]/);
+        if (parts.length === 3) {
+          let day = parts[0].padStart(2, "0");
+          let month = parts[1].padStart(2, "0");
+          let year = parts[2];
+          if (year.length === 2) year = "20" + year;
+          return `${year}-${month}-${day}`;
+        }
+        const d = new Date(dateStr);
+        if (!isNaN(d)) return d.toISOString().slice(0, 10);
+        return "";
+      }
+
+      function convertDriveLinkToDirectURL(url) {
+        if (!url) return "";
+        const fileIdMatch = url.match(/[-\w]{25,}/);
+        if (fileIdMatch)
+          return `https://drive.google.com/uc?export=view&id=${fileIdMatch[0]}`;
+        return url;
+      }
+
+      function populateVisiblePage(dataObj) {
+        for (const [sheetHeader, inputId] of Object.entries(fieldMapping)) {
+          let value =
+            dataObj && dataObj[sheetHeader] ? dataObj[sheetHeader].trim() : "";
+          if (sheetHeader === "Date of Birth") value = parseDateToISO(value);
+          if (sheetHeader === "Upload Image of your Children") {
+            const photoBox = document.getElementById("photoBox");
+            if (value) {
+              const directUrl = convertDriveLinkToDirectURL(value);
+              photoBox.innerHTML = `<img src="${directUrl}" alt="Student Photo" />`;
+            } else {
+              photoBox.innerHTML = "Photo";
+            }
+            continue;
+          }
+          const input = document.getElementById(inputId);
+          if (!input) continue;
+          if (input.tagName.toLowerCase() === "select") {
+            const optToSelect = Array.from(input.options).find(
+              (opt) => opt.text.toLowerCase() === value.toLowerCase()
+            );
+            if (optToSelect) optToSelect.selected = true;
+            else input.selectedIndex = 0;
+          } else {
+            input.value = value;
+          }
+        }
+      }
+
+      function updatePageStatus() {
+        const status = document.getElementById("pageStatus");
+        status.textContent = `${
+          studentsData.length === 0 ? 0 : currentIndex + 1
+        } / ${studentsData.length}`;
+        document.getElementById("prevBtn").disabled = currentIndex <= 0;
+        document.getElementById("nextBtn").disabled =
+          currentIndex >= studentsData.length - 1;
+      }
+
+      function showIndex(idx) {
+        if (idx < 0 || idx >= studentsData.length) return;
+        currentIndex = idx;
+        populateVisiblePage(studentsData[currentIndex]);
+        updatePageStatus();
+      }
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (currentIndex > 0) showIndex(currentIndex - 1);
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        if (currentIndex < studentsData.length - 1) showIndex(currentIndex + 1);
+      });
+
+      const savePDFFn = async () => {
+        const exportContainer = document.createElement("div");
+        const page1Clone = document.querySelector(".page1").cloneNode(true);
+        const page2Clone = document.querySelector(".page2").cloneNode(true);
+
+        function copyValues(orig, clone) {
+          const origInputs = orig.querySelectorAll("input, textarea, select");
+          const cloneInputs = clone.querySelectorAll("input, textarea, select");
+          origInputs.forEach((el, idx) => {
+            cloneInputs[idx].value = el.value;
+          });
+          const origImg = orig.querySelector("#photoBox img");
+          if (origImg) {
+            const cloneImgBox = clone.querySelector("#photoBox");
+            cloneImgBox.innerHTML = `<img src="${origImg.src}" alt="Student Photo" />`;
+          }
+        }
+
+        copyValues(document.querySelector(".page1"), page1Clone);
+        copyValues(document.querySelector(".page2"), page2Clone);
+
+        exportContainer.appendChild(page1Clone);
+        exportContainer.appendChild(page2Clone);
+        document.body.appendChild(exportContainer);
+
+        await html2pdf()
+          .from(exportContainer)
+          .set({
+            margin: [0, 0, 0, 0],
+            filename: `${
+              document.getElementById("fullname").value || "student"
+            }.pdf`,
+            image: { type: "jpeg", quality: 1 },
+            html2canvas: { scale: 2, scrollY: 0 },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          })
+          .save();
+
+        document.body.removeChild(exportContainer);
+      };
+
+      // Download current student as PDF
+      document
+        .getElementById("downloadCurrentPdf")
+        .addEventListener("click", savePDFFn);
+
+      // Download all students as a single PDF
+      document
+        .getElementById("downloadPdf")
+        .addEventListener("click", async () => {
+          if (studentsData.length === 0) return;
+          const exportContainer = document.createElement("div");
+
+          studentsData?.forEach(savePDFFn);
+
+          // for (let i = 0; i < studentsData.length; i++) {
+          //   const page1Clone = document.querySelector(".page1").cloneNode(true);
+          //   const page2Clone = document.querySelector(".page2").cloneNode(true);
+
+          //   function populateClone(dataObj, pageClone) {
+          //     for (const [sheetHeader, inputId] of Object.entries(
+          //       fieldMapping
+          //     )) {
+          //       let value =
+          //         dataObj && dataObj[sheetHeader]
+          //           ? dataObj[sheetHeader].trim()
+          //           : "";
+          //       if (sheetHeader === "Date of Birth")
+          //         value = parseDateToISO(value);
+          //       if (sheetHeader === "Upload Image of your Children") {
+          //         const photoBox = pageClone.querySelector("#photoBox");
+          //         if (value) {
+          //           const directUrl = convertDriveLinkToDirectURL(value);
+          //           photoBox.innerHTML = `<img src="${directUrl}" alt="Student Photo" />`;
+          //         } else {
+          //           photoBox.innerHTML = "Photo";
+          //         }
+          //         continue;
+          //       }
+          //       const input = pageClone.querySelector(`#${inputId}`);
+          //       if (!input) continue;
+          //       if (input.tagName.toLowerCase() === "select") {
+          //         const optToSelect = Array.from(input.options).find(
+          //           (opt) => opt.text.toLowerCase() === value.toLowerCase()
+          //         );
+          //         if (optToSelect) optToSelect.selected = true;
+          //         else input.selectedIndex = 0;
+          //       } else {
+          //         input.value = value;
+          //       }
+          //     }
+          //   }
+
+          //   populateClone(studentsData[i], page1Clone);
+          //   populateClone(studentsData[i], page2Clone);
+
+          //   // Wrap each student pages to maintain page breaks
+          //   const wrapper = document.createElement("div");
+          //   wrapper.classList.add("student-pages");
+          //   wrapper.appendChild(page1Clone);
+          //   wrapper.appendChild(page2Clone);
+          //   exportContainer.appendChild(wrapper);
+          // }
+
+          // document.body.appendChild(exportContainer);
+
+          // await html2pdf()
+          //   .from(exportContainer)
+          //   .set({
+          //     margin: [0, 0, 0, 0],
+          //     filename: "All_Students.pdf",
+          //     image: { type: "jpeg", quality: 1 },
+          //     html2canvas: { scale: 2, scrollY: 0 },
+          //     jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          //   })
+          //   .save();
+
+          // document.body.removeChild(exportContainer);
+        });
+
+      // Fetch CSV from Google Sheet
+      Papa.parse(csvUrl, {
+        download: true,
+        header: true,
+        complete: function (results) {
+          studentsData = results.data.filter(
+            (row) => Object.keys(row).length > 1
+          );
+          if (studentsData.length > 0) showIndex(0);
+        },
+      });
+    </script>
+  </body>
+</html>
